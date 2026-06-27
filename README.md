@@ -22,6 +22,7 @@ Production-ready school election platform with:
 - `npm run start`
 - `npm run prisma:migrate`
 - `npm run prisma:generate`
+- `node scripts/sync-to-neon.mjs`
 
 ## Notes
 
