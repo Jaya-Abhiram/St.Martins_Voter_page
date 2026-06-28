@@ -62,12 +62,23 @@ export async function getPublicElectionState() {
     orderBy: { createdAt: "desc" }
   });
 
+  const [totalStudents, votedStudents] = await Promise.all([
+    prisma.student.count(),
+    prisma.student.count({ where: { hasVoted: true } })
+  ]);
+
+  const participationPercentage =
+    totalStudents === 0 ? 0 : Number(((votedStudents / totalStudents) * 100).toFixed(1));
+
   if (!election) {
     return {
       status: "DRAFT" as const,
       resultsPublished: false,
       title: null,
-      message: "No election has been configured yet."
+      message: "No election has been configured yet.",
+      totalStudents,
+      votedStudents,
+      participationPercentage
     };
   }
 
@@ -76,7 +87,10 @@ export async function getPublicElectionState() {
       status: election.status,
       resultsPublished: false,
       title: election.title,
-      message: "Voting is currently in progress."
+      message: "Voting is currently in progress.",
+      totalStudents,
+      votedStudents,
+      participationPercentage
     };
   }
 
@@ -85,7 +99,10 @@ export async function getPublicElectionState() {
       status: election.status,
       resultsPublished: true,
       title: election.title,
-      message: "Results have been published."
+      message: "Results have been published.",
+      totalStudents,
+      votedStudents,
+      participationPercentage
     };
   }
 
@@ -93,7 +110,10 @@ export async function getPublicElectionState() {
     status: election.status,
     resultsPublished: false,
     title: election.title,
-    message: "Election is not currently active."
+    message: "Election is not currently active.",
+    totalStudents,
+    votedStudents,
+    participationPercentage
   };
 }
 
@@ -122,6 +142,14 @@ export async function ensureDraftElection() {
 }
 
 export async function startElection(electionId: string) {
+  await prisma.student.updateMany({
+    where: { hasVoted: true },
+    data: {
+      hasVoted: false,
+      votedAt: null
+    }
+  });
+
   return prisma.election.update({
     where: { id: electionId },
     data: {

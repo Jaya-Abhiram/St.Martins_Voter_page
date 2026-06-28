@@ -178,6 +178,25 @@ principalRouter.get("/dashboard", async (_req, res, next) => {
   }
 });
 
+principalRouter.get("/results", async (_req, res, next) => {
+  try {
+    const election = await prisma.election.findFirst({
+      where: { status: { in: ["ENDED", "PUBLISHED"] } },
+      orderBy: { createdAt: "desc" }
+    });
+    if (!election) {
+      return res.status(404).json({ error: "Results are not available yet." });
+    }
+
+    return res.json({
+      election,
+      positions: await getResultSummary(election.id)
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 principalRouter.get("/election", async (_req, res, next) => {
   try {
     return res.json(await getCurrentElection());
